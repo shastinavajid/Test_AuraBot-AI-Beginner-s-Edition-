@@ -1,0 +1,2630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraBot AI — Multimodal Studio</title>
+  <style>
+    :root {
+      --bg-1: #0b1120;
+      --bg-2: #111c3a;
+      --bg-3: #0f2926;
+      --card: rgba(255, 255, 255, 0.96);
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --bot-bubble: #eef2ff;
+      --user-bubble: linear-gradient(135deg, #2563eb, #4f46e5);
+      --border: #e2e8f0;
+      --sidebar-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3));
+      background-size: 240% 240%;
+      animation: skyShift 16s ease infinite;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(65px);
+      opacity: 0.36;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 320px;
+      height: 320px;
+      background: #34d399;
+      top: -80px;
+      left: -70px;
+      animation: orbDriftA 13s ease-in-out infinite;
+    }
+
+    .orb-2 {
+      width: 290px;
+      height: 290px;
+      background: #60a5fa;
+      bottom: -70px;
+      right: -60px;
+      animation: orbDriftB 15s ease-in-out infinite;
+    }
+
+    .orb-3 {
+      width: 220px;
+      height: 220px;
+      background: #a78bfa;
+      top: 40%;
+      left: 55%;
+      animation: orbDriftA 11s ease-in-out infinite reverse;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .gate-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+      animation: stageEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .gate-body {
+      padding: 24px;
+    }
+
+    .gate-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .gate-brand h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .gate-brand p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .step-pill {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      transition: all 0.25s ease;
+    }
+
+    .step-pill.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: #1e3a8a;
+    }
+
+    .step-pill.done {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #047857;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .field-group input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 0.9rem;
+      outline: none;
+      background: #ffffff;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .gate-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .gate-actions-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    .gate-note {
+      margin-top: 12px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .workspace-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1040px;
+      height: 88vh;
+      min-height: 560px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+      animation: stageEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .energy-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #38bdf8, #8b5cf6, #10b981);
+      background-size: 200% 100%;
+      animation: barFlow 4s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .workspace-body {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 270px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .new-chat-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid #bfdbfe;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    .new-chat-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
+    }
+
+    .new-chat-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .pc-folder-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .pc-folder-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pc-folder-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #047857;
+    }
+
+    .connect-folder-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #a7f3d0;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s ease;
+    }
+
+    .connect-folder-btn:hover {
+      background: #d1fae5;
+    }
+
+    .pc-file-list {
+      max-height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pc-file-item {
+      width: 100%;
+      text-align: left;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.75rem;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pc-file-item:hover {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1e3a8a;
+    }
+
+    .sidebar-section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      padding: 2px 4px;
+    }
+
+    .session-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .session-empty-hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding: 4px;
+      line-height: 1.4;
+    }
+
+    .session-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .session-item:hover {
+      background: #eef2ff;
+    }
+
+    .session-item.active {
+      background: #e0e7ff;
+      border-color: #c7d2fe;
+      color: #1e3a8a;
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-user {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .logout-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .logout-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #fafcff 0%, #f1f5f9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .avatar-halo {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #34d399, #38bdf8, #a78bfa, #34d399);
+      animation: haloSpin 6s linear infinite;
+      opacity: 0.85;
+    }
+
+    .avatar {
+      position: relative;
+      z-index: 1;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 20%, #1e1b4b, #090d16 88%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 10px rgba(52, 211, 153, 0.35);
+    }
+
+    .aurora-icon {
+      width: 28px;
+      height: 28px;
+      overflow: visible;
+    }
+
+    .aurora-wave-1 {
+      animation: auroraWaveA 4.2s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+
+    .aurora-wave-2 {
+      animation: auroraWaveB 5.2s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+
+    .aurora-star {
+      animation: starSparkle 2.5s ease-in-out infinite;
+    }
+
+    .status-dot {
+      position: absolute;
+      z-index: 2;
+      bottom: 1px;
+      right: 1px;
+      width: 11px;
+      height: 11px;
+      background: #22c55e;
+      border: 2px solid #ffffff;
+      border-radius: 50%;
+      animation: statusPulse 2s infinite;
+    }
+
+    .header-text h1 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dbeafe, #d1fae5);
+      color: #1e3a8a;
+    }
+
+    .header-text p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .studio-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .studio-badge-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #1e40af;
+    }
+
+    .studio-badge-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .home-empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px 24px;
+      gap: 14px;
+      animation: stageEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .home-empty-badge {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 20%, #1e1b4b, #090d16 88%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.22), inset 0 0 14px rgba(52, 211, 153, 0.4);
+    }
+
+    .home-empty-state h2 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #0f172a, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .home-empty-state p {
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.5;
+    }
+
+    .home-start-btn {
+      margin-top: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .home-start-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.32);
+    }
+
+    .active-chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .quick-topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .topic-btn {
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .topic-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .topic-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .message {
+      max-width: 84%;
+      padding: 13px 16px;
+      border-radius: 17px;
+      line-height: 1.56;
+      font-size: 0.92rem;
+      white-space: pre-line;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: var(--bot-bubble);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+      border: 1px solid rgba(99, 102, 241, 0.14);
+      animation: bubbleInLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: var(--user-bubble);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+      animation: bubbleInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .msg-attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .msg-attachment-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .bot-actions-row {
+      margin-top: 9px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .save-pc-btn {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e3a8a;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .save-pc-btn:hover {
+      background: #eff6ff;
+      border-color: var(--primary);
+    }
+
+    .media-card {
+      margin-top: 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #0f172a;
+      max-width: 480px;
+    }
+
+    .media-card img,
+    .media-card video {
+      display: block;
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      background: #090d16;
+    }
+
+    .media-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .media-download-btn {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.74rem;
+      border: none;
+      cursor: pointer;
+    }
+
+    .media-download-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .research-card {
+      align-self: flex-start;
+      width: 100%;
+      max-width: 90%;
+      background: linear-gradient(135deg, #f8fafc, #eff6ff);
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .research-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 8px;
+    }
+
+    .research-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #93c5fd;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spinFast 0.8s linear infinite;
+    }
+
+    .research-progress-track {
+      height: 5px;
+      width: 100%;
+      background: #dbeafe;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 9px;
+    }
+
+    .research-progress-fill {
+      height: 100%;
+      width: 35%;
+      background: linear-gradient(90deg, #2563eb, #10b981, #8b5cf6);
+      border-radius: 999px;
+      transition: width 0.45s ease;
+    }
+
+    .research-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.79rem;
+      color: #334155;
+    }
+
+    .research-step {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      opacity: 0.45;
+      transition: opacity 0.25s ease, color 0.25s ease;
+    }
+
+    .research-step.active {
+      opacity: 1;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .research-step.done {
+      opacity: 0.85;
+      color: #047857;
+    }
+
+    .step-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .research-step.active .step-dot {
+      background: #2563eb;
+    }
+
+    .research-step.done .step-dot {
+      background: #10b981;
+    }
+
+    .followup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 16px;
+      background: #f1f5f9;
+      border-top: 1px solid var(--border);
+      min-height: 40px;
+      align-items: center;
+    }
+
+    .followup-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .followup-chip {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e3a8a;
+      cursor: pointer;
+    }
+
+    .followup-chip:hover:not(:disabled) {
+      background: #eff6ff;
+      border-color: var(--primary);
+    }
+
+    .followup-chip:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .composer-wrap {
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+      padding: 10px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mode-switcher {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .creation-mode-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .creation-mode-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .creation-mode-btn.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: #1e3a8a;
+    }
+
+    .attachment-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .attachment-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .attachment-remove-btn {
+      border: none;
+      background: transparent;
+      color: #1e3a8a;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .attachment-remove-btn:hover {
+      color: #dc2626;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .attach-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .attach-btn:hover:not(:disabled) {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .attach-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .input-area input[type="text"] {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .input-area input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .send-submit-btn {
+      padding: 11px 18px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .send-submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @keyframes skyShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes barFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    @keyframes orbDriftA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(28px, 20px) scale(1.08); }
+    }
+
+    @keyframes orbDriftB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-26px, -22px) scale(1.07); }
+    }
+
+    @keyframes stageEnter {
+      from { opacity: 0; transform: translateY(24px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes haloSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes auroraWaveA {
+      0% { transform: translateX(-1.8px) translateY(0.8px) scaleY(0.94); opacity: 0.85; }
+      100% { transform: translateX(1.8px) translateY(-0.8px) scaleY(1.08); opacity: 1; }
+    }
+
+    @keyframes auroraWaveB {
+      0% { transform: translateX(1.5px) translateY(-0.6px) scaleY(0.95); opacity: 0.75; }
+      100% { transform: translateX(-1.5px) translateY(0.6px) scaleY(1.06); opacity: 1; }
+    }
+
+    @keyframes starSparkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    @keyframes statusPulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    @keyframes bubbleInLeft {
+      from { opacity: 0; transform: translateX(-16px) translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateX(0) translateY(0) scale(1); }
+    }
+
+    @keyframes bubbleInRight {
+      from { opacity: 0; transform: translateX(16px) translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateX(0) translateY(0) scale(1); }
+    }
+
+    @keyframes spinFast {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 780px) {
+      .workspace-body { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 14px;
+        gap: 8px;
+      }
+      .pc-file-list { max-height: 64px; }
+      .session-list {
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+      .session-item { width: auto; flex-shrink: 0; }
+      .studio-badge { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- Page 1 & Page 2 Setup Gate (Username Page -> API Key Page) -->
+  <div id="setup-gate" class="gate-card">
+    <div class="energy-bar"></div>
+    <div class="gate-body">
+      <div class="gate-brand">
+        <div class="avatar-wrap">
+          <div class="avatar-halo"></div>
+          <div class="avatar" aria-label="AuraBot Northern Lights Icon">
+            <svg class="aurora-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="auroraGradGate" x1="2" y1="22" x2="30" y2="6" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#34d399" />
+                  <stop offset="50%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#a78bfa" />
+                </linearGradient>
+              </defs>
+              <circle class="aurora-star" cx="8" cy="7" r="1.1" fill="#e0f2fe" />
+              <path
+                class="aurora-wave-1"
+                d="M4 21C7 14 11 19 15 13C19 7 23 14 28 9"
+                stroke="url(#auroraGradGate)"
+                stroke-width="3.2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <span class="status-dot"></span>
+        </div>
+        <div>
+          <h2>AuraBot AI</h2>
+          <p>Start with your username, then configure your Gemini API key</p>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <div id="pill-step-1" class="step-pill active">1. Username</div>
+        <div id="pill-step-2" class="step-pill">2. API Key</div>
+      </div>
+
+      <!-- Page 1: Username -->
+      <form id="username-form">
+        <div class="field-group">
+          <label for="username-input">Username</label>
+          <input id="username-input" type="text" placeholder="Enter your username" autocomplete="username" required />
+        </div>
+        <div class="gate-actions">
+          <button type="submit" class="btn-primary">Next: API Key</button>
+        </div>
+        <p class="gate-note">Step 1 of 2: Entering a saved username automatically loads your conversation history in the sidebar.</p>
+      </form>
+
+      <!-- Page 2: API Key -->
+      <form id="apikey-form" class="hidden">
+        <div class="field-group">
+          <label for="gate-apikey-input">Gemini API Key (Required for Image, Video & PDF Analysis)</label>
+          <input id="gate-apikey-input" type="password" placeholder="Paste your Gemini API key..." autocomplete="off" />
+        </div>
+        <div class="gate-actions">
+          <button type="button" id="back-to-username-btn" class="btn-secondary">Back</button>
+          <button type="submit" class="btn-primary">Open AuraBot AI</button>
+        </div>
+        <div class="gate-actions-column">
+          <button type="button" id="skip-key-btn" class="btn-secondary">Continue Without API Key (Text Standalone Mode)</button>
+        </div>
+        <p class="gate-note">Step 2 of 2: Connect your Gemini API key to unlock live Gemini 3.8 / 3.5 / 2.5 chat, PC folder integration, image creation, and video generation.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div id="workspace-shell" class="workspace-shell hidden">
+    <div class="energy-bar"></div>
+
+    <div class="workspace-body">
+      <aside class="sidebar" aria-label="Chat & PC Storage Sidebar">
+        <button type="button" id="new-chat-btn" class="new-chat-btn">
+          <span>+</span>
+          <span>New Conversation</span>
+        </button>
+
+        <!-- Direct PC Hard Drive Folder Access -->
+        <div class="pc-folder-box">
+          <div class="pc-folder-header">
+            <span class="pc-folder-title">PC Storage Folder</span>
+          </div>
+          <button type="button" id="connect-folder-btn" class="connect-folder-btn">📁 Connect PC Folder</button>
+          <div id="pc-file-list" class="pc-file-list hidden"></div>
+        </div>
+
+        <div class="sidebar-section-title">Conversations</div>
+        <div id="session-list" class="session-list">
+          <div class="session-empty-hint">No active conversation yet. Click <strong>+ New Conversation</strong> to begin.</div>
+        </div>
+
+        <div class="sidebar-footer">
+          <span id="sidebar-user" class="sidebar-user">User</span>
+          <button type="button" id="logout-btn" class="logout-btn">Sign Out</button>
+        </div>
+      </aside>
+
+      <section class="chat-main">
+        <div class="header">
+          <div class="header-left">
+            <div class="avatar-wrap">
+              <div class="avatar-halo"></div>
+              <div class="avatar" aria-label="AuraBot Northern Lights Icon">
+                <svg class="aurora-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="auroraGrad1" x1="2" y1="22" x2="30" y2="6" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#34d399" />
+                      <stop offset="50%" stop-color="#38bdf8" />
+                      <stop offset="100%" stop-color="#a78bfa" />
+                    </linearGradient>
+                    <linearGradient id="auroraGrad2" x1="4" y1="18" x2="28" y2="8" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#6ee7b7" />
+                      <stop offset="100%" stop-color="#c084fc" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="aurora-star" cx="8" cy="7" r="1.1" fill="#e0f2fe" />
+                  <circle class="aurora-star" cx="23" cy="6" r="0.9" fill="#fae8ff" style="animation-delay: 1.1s;" />
+                  <path
+                    class="aurora-wave-1"
+                    d="M4 21C7 14 11 19 15 13C19 7 23 14 28 9"
+                    stroke="url(#auroraGrad1)"
+                    stroke-width="3.2"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    class="aurora-wave-2"
+                    d="M5 16C9 10 13 15 17 10C21 5 24 10 27 7"
+                    stroke="url(#auroraGrad2)"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    opacity="0.85"
+                  />
+                  <path
+                    d="M4 25L11 19L16 23L22 18L28 25H4Z"
+                    fill="#1e293b"
+                    opacity="0.9"
+                  />
+                </svg>
+              </div>
+              <span class="status-dot" title="Online"></span>
+            </div>
+
+            <div class="header-text">
+              <h1>
+                <span id="personalized-title">AuraBot AI</span>
+                <span id="mode-status-pill" class="mode-pill">Ready</span>
+              </h1>
+              <p id="dashboard-subtitle">Multimodal AI Studio · Chat, PC folder read/write, generate images, and create videos.</p>
+            </div>
+          </div>
+
+          <div class="studio-badge">
+            <span class="studio-badge-title">Gemini 3.8 / 3.5 / 2.5</span>
+            <span class="studio-badge-sub">PC Storage · Docs · Image · Video</span>
+          </div>
+        </div>
+
+        <!-- Home Empty State -->
+        <div id="home-empty-state" class="home-empty-state">
+          <div class="home-empty-badge" aria-hidden="true">
+            <svg class="aurora-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="auroraGradEmpty" x1="2" y1="22" x2="30" y2="6" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#34d399" />
+                  <stop offset="50%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#a78bfa" />
+                </linearGradient>
+              </defs>
+              <circle class="aurora-star" cx="9" cy="8" r="1.2" fill="#e0f2fe" />
+              <path
+                class="aurora-wave-1"
+                d="M4 21C7 14 11 19 15 13C19 7 23 14 28 9"
+                stroke="url(#auroraGradEmpty)"
+                stroke-width="3.2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <h2>Ready when you are!</h2>
+          <p id="home-greeting-subtext">Hope you are doing good! Click <strong>+ New Conversation</strong> or connect a folder on your PC to start working with local files.</p>
+          <button type="button" id="home-start-btn" class="home-start-btn">+ New Conversation</button>
+        </div>
+
+        <!-- Active Conversation Container -->
+        <div id="active-chat-area" class="active-chat-area hidden">
+          <div class="quick-topics">
+            <button class="topic-btn" data-mode="chat" data-msg="Can you explain how photosynthesis works in simple terms?">Explain Photosynthesis</button>
+            <button class="topic-btn" data-mode="chat" data-msg="Write a clean Python function to check if a word is a palindrome">Python Code Example</button>
+            <button class="topic-btn" data-mode="image" data-msg="A futuristic Northern Lights observatory on a snowy mountain peak at night, ultra-detailed digital art">Create Aurora Image</button>
+            <button class="topic-btn" data-mode="video" data-msg="A cinematic drone shot flying over glowing green and violet Northern Lights above an icy lake">Create Aurora Video</button>
+          </div>
+
+          <div id="messages" class="messages"></div>
+
+          <div id="followup-bar" class="followup-bar">
+            <span class="followup-label">Try next:</span>
+          </div>
+
+          <div class="composer-wrap">
+            <div class="mode-switcher">
+              <span class="mode-switch-label">Mode:</span>
+              <button type="button" class="creation-mode-btn active" data-creation-mode="chat">Chat & Docs</button>
+              <button type="button" class="creation-mode-btn" data-creation-mode="image">Create Image</button>
+              <button type="button" class="creation-mode-btn" data-creation-mode="video">Create Video</button>
+            </div>
+
+            <!-- Staged Attachments Tray -->
+            <div id="attachment-tray" class="attachment-tray hidden"></div>
+
+            <form id="chat-form" class="input-area">
+              <input
+                id="file-input"
+                type="file"
+                class="hidden"
+                multiple
+                accept=".pdf,.txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.log,image/png,image/jpeg,image/webp,image/gif"
+              />
+              <button type="button" id="attach-btn" class="attach-btn" title="Attach files from your PC">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                </svg>
+              </button>
+
+              <input
+                id="user-input"
+                type="text"
+                placeholder="Ask a question, pick a file from your PC folder, or create images & videos..."
+                autocomplete="off"
+              />
+              <button type="submit" id="send-btn" class="send-submit-btn">
+                <span id="send-btn-label">Send</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      username: "aurabot_saved_username",
+      apiKey: "aurabot_saved_gemini_key",
+      memoryByUser: "aurabot_user_memory_v1",
+      sessionsByUser: "aurabot_sessions_v1"
+    };
+
+    const setupGate = document.getElementById("setup-gate");
+    const workspaceShell = document.getElementById("workspace-shell");
+    const pillStep1 = document.getElementById("pill-step-1");
+    const pillStep2 = document.getElementById("pill-step-2");
+
+    const usernameForm = document.getElementById("username-form");
+    const usernameInput = document.getElementById("username-input");
+
+    const apikeyForm = document.getElementById("apikey-form");
+    const gateApikeyInput = document.getElementById("gate-apikey-input");
+    const backToUsernameBtn = document.getElementById("back-to-username-btn");
+    const skipKeyBtn = document.getElementById("skip-key-btn");
+
+    const newChatBtn = document.getElementById("new-chat-btn");
+    const homeStartBtn = document.getElementById("home-start-btn");
+    const homeGreetingSubtext = document.getElementById("home-greeting-subtext");
+    const connectFolderBtn = document.getElementById("connect-folder-btn");
+    const pcFileListEl = document.getElementById("pc-file-list");
+    const sessionListEl = document.getElementById("session-list");
+    const sidebarUserEl = document.getElementById("sidebar-user");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    const personalizedTitleEl = document.getElementById("personalized-title");
+    const modeStatusPillEl = document.getElementById("mode-status-pill");
+    const dashboardSubtitleEl = document.getElementById("dashboard-subtitle");
+
+    const homeEmptyState = document.getElementById("home-empty-state");
+    const activeChatArea = document.getElementById("active-chat-area");
+
+    const messagesEl = document.getElementById("messages");
+    const chatForm = document.getElementById("chat-form");
+    const attachBtn = document.getElementById("attach-btn");
+    const fileInput = document.getElementById("file-input");
+    const attachmentTray = document.getElementById("attachment-tray");
+    const userInput = document.getElementById("user-input");
+    const sendBtn = document.getElementById("send-btn");
+    const sendBtnLabel = document.getElementById("send-btn-label");
+    const topicButtons = document.querySelectorAll(".topic-btn");
+    const creationModeButtons = document.querySelectorAll(".creation-mode-btn");
+    const followupBar = document.getElementById("followup-bar");
+
+    const TEXT_MODEL_CHAIN = [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash-lite"
+    ];
+
+    const IMAGE_MODEL_CHAIN = [
+      "gemini-nano-banana-3",
+      "gemini-3-pro-image",
+      "gemini-3.1-flash-image"
+    ];
+
+    const VIDEO_MODEL_CHAIN = [
+      "gemini-omni-1.2-flash"
+    ];
+
+    const SYSTEM_INSTRUCTION =
+      "You are AuraBot AI, a clear, accurate, and versatile AI assistant for knowledge, science, math, coding, PC document analysis, writing, and creative ideas. " +
+      "When files, PDFs, code, or images from the user's PC are attached, analyze their content thoroughly and answer the user's question directly. " +
+      "Do not act as a therapist or counselor. End with a concise, relevant follow-up suggestion.";
+
+    function loadUserMemory(username) {
+      if (!username) return { lastTopic: "general", visits: 0 };
+      try {
+        const allMemory = JSON.parse(localStorage.getItem(STORAGE_KEYS.memoryByUser) || "{}");
+        return allMemory[username.toLowerCase()] || { lastTopic: "general", visits: 0 };
+      } catch (_) {
+        return { lastTopic: "general", visits: 0 };
+      }
+    }
+
+    function saveUserMemory(username, patch) {
+      if (!username) return;
+      try {
+        const key = username.toLowerCase();
+        const allMemory = JSON.parse(localStorage.getItem(STORAGE_KEYS.memoryByUser) || "{}");
+        allMemory[key] = {
+          lastTopic: "general",
+          visits: 0,
+          ...(allMemory[key] || {}),
+          ...patch
+        };
+        localStorage.setItem(STORAGE_KEYS.memoryByUser, JSON.stringify(allMemory));
+      } catch (_) {
+        // Ignore storage errors
+      }
+    }
+
+    function loadUserSessions(username) {
+      if (!username) return [];
+      try {
+        const allSessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.sessionsByUser) || "{}");
+        const list = allSessions[username.toLowerCase()];
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveUserSessions(username, list) {
+      if (!username) return;
+      try {
+        const compactList = list.map((s) => ({
+          ...s,
+          messages: s.messages.map((m) => ({
+            text: m.text,
+            sender: m.sender,
+            attachments: m.attachments || [],
+            mediaType: m.mediaType || null,
+            mediaNote: m.mediaNote || null
+          }))
+        }));
+        const allSessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.sessionsByUser) || "{}");
+        allSessions[username.toLowerCase()] = compactList;
+        localStorage.setItem(STORAGE_KEYS.sessionsByUser, JSON.stringify(allSessions));
+      } catch (_) {
+        // Ignore storage errors
+      }
+    }
+
+    let activeUsername = localStorage.getItem(STORAGE_KEYS.username) || "";
+    let geminiApiKey = sessionStorage.getItem(STORAGE_KEYS.apiKey) || "";
+    let creationMode = "chat"; // "chat" | "image" | "video"
+    let stagedAttachments = [];
+    let isBusy = false;
+
+    // Direct PC Hard Drive Folder Handle (File System Access API)
+    let pcDirectoryHandle = null;
+
+    let sessions = [];
+    let currentSessionId = null;
+
+    const KNOWLEDGE_TOPICS = [
+      {
+        match: /photosynthesis/i,
+        title: "Photosynthesis",
+        answer:
+          "Photosynthesis is how green plants, algae, and some bacteria convert light energy into chemical energy (glucose) to fuel their growth.\n\n" +
+          "• Inputs: Plants absorb water (H₂O) through their roots and carbon dioxide (CO₂) from the air through tiny leaf pores (stomata).\n" +
+          "• Light Capture: Chlorophyll inside chloroplasts absorbs sunlight.\n" +
+          "• Outputs: Light energy rearranges water and CO₂ into glucose (C₆H₁₂O₆) and releases oxygen (O₂).\n\n" +
+          "Equation: 6CO₂ + 6H₂O + Light → C₆H₁₂O₆ + 6O₂.",
+        followUp: "Would you like to compare the light-dependent reactions with the Calvin cycle?"
+      },
+      {
+        match: /\b(gravity|newton|force|motion|velocity|acceleration)\b/i,
+        title: "Physics & Motion",
+        answer:
+          "Gravity is an attractive force between any two objects with mass. Larger masses exert stronger gravitational pull, keeping planets in orbit and objects grounded.\n\n" +
+          "• Inertia (1st Law): An object stays at rest or in uniform motion unless acted on by a net external force.\n" +
+          "• Force & Acceleration (F = ma): Acceleration scales directly with net force and inversely with mass.\n" +
+          "• Action & Reaction (3rd Law): Every force has an equal and opposite reaction force.",
+        followUp: "Would you like to work through an F = ma example or orbital mechanics?"
+      },
+      {
+        match: /\b(atom|molecule|element|periodic|electron|proton|neutron|chemistry)\b/i,
+        title: "Atoms & Chemistry",
+        answer:
+          "Atoms are the fundamental building blocks of matter:\n\n" +
+          "• Nucleus: Contains positively charged protons (which define the element) and neutral neutrons.\n" +
+          "• Electron Shells: Negatively charged electrons occupy quantized energy levels around the nucleus.\n" +
+          "• Chemical Bonds: Atoms share electrons (covalent bonds) or transfer them (ionic bonds) to form molecules.",
+        followUp: "Want to compare ionic vs. covalent bonding or explore periodic table trends?"
+      },
+      {
+        match: /\b(python|javascript|html|css|coding|programming|algorithm|palindrome|function)\b/i,
+        title: "Programming & Code",
+        answer:
+          "Here is a clean, readable Python function that checks whether a word or phrase is a palindrome:\n\n" +
+          "def is_palindrome(text: str) -> bool:\n" +
+          "    cleaned = ''.join(ch.lower() for ch in text if ch.isalnum())\n" +
+          "    return cleaned == cleaned[::-1]\n\n" +
+          "print(is_palindrome('Racecar'))  # True",
+        followUp: "Would you like the JavaScript version or an explanation of slice notation (`[::-1]`)?"
+      },
+      {
+        match: /\b(solar system|planet|star|galaxy|black hole|space|universe|moon)\b/i,
+        title: "Space & Astronomy",
+        answer:
+          "Our Solar System consists of the Sun and everything bound to it by gravity:\n\n" +
+          "• Terrestrial Planets: Mercury, Venus, Earth, and Mars (rocky surfaces).\n" +
+          "• Gas & Ice Giants: Jupiter, Saturn, Uranus, and Neptune.\n" +
+          "• Scale: Light from the Sun takes ~8 minutes 20 seconds to reach Earth, and our Solar System orbits the center of the Milky Way galaxy.",
+        followUp: "Want to explore black holes, exoplanets, or stellar life cycles next?"
+      }
+    ];
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function isPlainTextFile(file) {
+      const textExt = /\.(txt|md|csv|json|html|css|js|ts|py|xml|log|yaml|yml)$/i;
+      return file.type.startsWith("text/") || textExt.test(file.name);
+    }
+
+    function readFileAsText(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = reject;
+        reader.readAsText(file);
+      });
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const base64 = result.includes(",") ? result.split(",")[1] : result;
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function stageFileObject(file) {
+      if (file.size > 15 * 1024 * 1024) {
+        alert(`"${file.name}" exceeds the 15 MB browser upload limit.`);
+        return;
+      }
+
+      const id = `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const sizeLabel = formatBytes(file.size);
+
+      if (isPlainTextFile(file)) {
+        const textContent = await readFileAsText(file);
+        stagedAttachments.push({
+          id,
+          name: file.name,
+          mimeType: file.type || "text/plain",
+          sizeLabel,
+          isText: true,
+          textContent: textContent.slice(0, 60000),
+          base64Data: null
+        });
+      } else {
+        const base64Data = await readFileAsBase64(file);
+        stagedAttachments.push({
+          id,
+          name: file.name,
+          mimeType: file.type || "application/pdf",
+          sizeLabel,
+          isText: false,
+          textContent: null,
+          base64Data
+        });
+      }
+      renderAttachmentTray();
+    }
+
+    // Connect a real folder on the user's PC using the File System Access API
+    async function refreshPcFolderFiles() {
+      if (!pcDirectoryHandle) return;
+      pcFileListEl.innerHTML = "";
+      pcFileListEl.classList.remove("hidden");
+
+      const entries = [];
+      for await (const entry of pcDirectoryHandle.values()) {
+        if (entry.kind === "file") {
+          entries.push(entry);
+        }
+        if (entries.length >= 40) break;
+      }
+
+      entries.sort((a, b) => a.name.localeCompare(b.name));
+
+      if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "session-empty-hint";
+        empty.textContent = "Folder is empty. Saved AI outputs will appear here.";
+        pcFileListEl.appendChild(empty);
+        return;
+      }
+
+      entries.forEach((fileHandle) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pc-file-item";
+        btn.title = `Click to attach "${fileHandle.name}" from your PC`;
+        btn.textContent = `📄 ${fileHandle.name}`;
+        btn.addEventListener("click", async () => {
+          if (isBusy) return;
+          if (!getCurrentSession()) {
+            createNewChatSession(true);
+          }
+          const file = await fileHandle.getFile();
+          await stageFileObject(file);
+          userInput.focus();
+        });
+        pcFileListEl.appendChild(btn);
+      });
+    }
+
+    connectFolderBtn.addEventListener("click", async () => {
+      if (!("showDirectoryPicker" in window)) {
+        alert("Direct PC folder browsing requires Chrome, Edge, or Brave on HTTPS/localhost. You can still attach any file from your PC using the paperclip button!");
+        return;
+      }
+
+      try {
+        pcDirectoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+        connectFolderBtn.textContent = `📂 ${pcDirectoryHandle.name} (Connected)`;
+        await refreshPcFolderFiles();
+      } catch (err) {
+        // User canceled folder picker
+      }
+    });
+
+    async function saveTextToPcFolder(filename, content) {
+      if (!pcDirectoryHandle) {
+        if (!("showDirectoryPicker" in window)) {
+          const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          return true;
+        }
+        try {
+          pcDirectoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          connectFolderBtn.textContent = `📂 ${pcDirectoryHandle.name} (Connected)`;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      const fileHandle = await pcDirectoryHandle.getFileHandle(filename, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(content);
+      await writable.close();
+      await refreshPcFolderFiles();
+      return true;
+    }
+
+    async function saveDataUrlToPcFolder(filename, dataUrl) {
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+
+      if (!pcDirectoryHandle) {
+        if (!("showDirectoryPicker" in window)) {
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = filename;
+          a.click();
+          return true;
+        }
+        try {
+          pcDirectoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          connectFolderBtn.textContent = `📂 ${pcDirectoryHandle.name} (Connected)`;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      const fileHandle = await pcDirectoryHandle.getFileHandle(filename, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      await refreshPcFolderFiles();
+      return true;
+    }
+
+    function renderAttachmentTray() {
+      attachmentTray.innerHTML = "";
+      if (stagedAttachments.length === 0) {
+        attachmentTray.classList.add("hidden");
+        return;
+      }
+
+      attachmentTray.classList.remove("hidden");
+      stagedAttachments.forEach((att) => {
+        const pill = document.createElement("div");
+        pill.className = "attachment-pill";
+        pill.innerHTML = `
+          <span>📎 ${att.name} (${att.sizeLabel})</span>
+          <button type="button" class="attachment-remove-btn" title="Remove attachment" aria-label="Remove ${att.name}">×</button>
+        `;
+        pill.querySelector("button").addEventListener("click", () => {
+          stagedAttachments = stagedAttachments.filter((item) => item.id !== att.id);
+          renderAttachmentTray();
+        });
+        attachmentTray.appendChild(pill);
+      });
+    }
+
+    attachBtn.addEventListener("click", () => {
+      if (isBusy) return;
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        await stageFileObject(file);
+      }
+
+      fileInput.value = "";
+      userInput.focus();
+    });
+
+    function setCreationMode(mode) {
+      creationMode = mode;
+      creationModeButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-creation-mode") === mode);
+      });
+
+      if (mode === "image") {
+        userInput.placeholder = "Describe the image to create (or attach a reference image from your PC)...";
+        sendBtnLabel.textContent = "Generate Image";
+      } else if (mode === "video") {
+        userInput.placeholder = "Describe the video scene and motion you want to create...";
+        sendBtnLabel.textContent = "Generate Video";
+      } else {
+        userInput.placeholder = "Ask a question, pick a file from your PC folder, or create images & videos...";
+        sendBtnLabel.textContent = "Send";
+      }
+    }
+
+    creationModeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (isBusy) return;
+        setCreationMode(btn.getAttribute("data-creation-mode"));
+        userInput.focus();
+      });
+    });
+
+    function getCurrentSession() {
+      return sessions.find((s) => s.id === currentSessionId) || null;
+    }
+
+    function createWelcomeMessageText() {
+      const name = activeUsername || "there";
+      return `Hey ${name}! Click "Connect PC Folder" in the sidebar to read and save files directly on your PC, attach documents with the paperclip button, or create images & videos with Gemini.`;
+    }
+
+    function showHomeEmptyState() {
+      currentSessionId = null;
+      homeEmptyState.classList.remove("hidden");
+      activeChatArea.classList.add("hidden");
+      modeStatusPillEl.textContent = geminiApiKey ? "Gemini Connected" : "Standalone Text";
+
+      if (activeUsername) {
+        homeGreetingSubtext.innerHTML = `Hope you are doing good, <strong>${activeUsername}</strong>! Connect a folder on your PC or click <strong>+ New Conversation</strong> to begin.`;
+      } else {
+        homeGreetingSubtext.innerHTML = `Hope you are doing good! Click <strong>+ New Conversation</strong> whenever you'd like to start.`;
+      }
+
+      renderSessionList();
+    }
+
+    function showActiveChatArea() {
+      homeEmptyState.classList.add("hidden");
+      activeChatArea.classList.remove("hidden");
+    }
+
+    function createNewChatSession(selectIt = true) {
+      const id = `chat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const newSession = {
+        id,
+        title: "New Conversation",
+        messages: [
+          { text: createWelcomeMessageText(), sender: "bot", attachments: [] }
+        ],
+        apiHistory: [],
+        lastTopic: "general",
+        followUps: [
+          "Explain how photosynthesis works",
+          "Generate an image of a cyberpunk aurora city",
+          "Generate a video of ocean waves at sunset"
+        ]
+      };
+      sessions.unshift(newSession);
+      saveUserSessions(activeUsername, sessions);
+      if (selectIt) {
+        currentSessionId = id;
+        showActiveChatArea();
+      }
+      renderSessionList();
+      renderCurrentSession();
+      userInput.focus();
+    }
+
+    function renderSessionList() {
+      sessionListEl.innerHTML = "";
+      if (sessions.length === 0) {
+        const hint = document.createElement("div");
+        hint.className = "session-empty-hint";
+        hint.innerHTML = "No saved conversations yet for this username. Click <strong>+ New Conversation</strong> to begin.";
+        sessionListEl.appendChild(hint);
+        return;
+      }
+
+      sessions.forEach((session) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `session-item${session.id === currentSessionId ? " active" : ""}`;
+        btn.textContent = session.title;
+        btn.disabled = isBusy;
+        btn.addEventListener("click", () => {
+          if (isBusy) return;
+          currentSessionId = session.id;
+          showActiveChatArea();
+          renderSessionList();
+          renderCurrentSession();
+          userInput.focus();
+        });
+        sessionListEl.appendChild(btn);
+      });
+    }
+
+    function scrollToBottom() {
+      messagesEl.scrollTo({
+        top: messagesEl.scrollHeight,
+        behavior: "smooth"
+      });
+    }
+
+    function appendMessageNode(msgObj) {
+      const div = document.createElement("div");
+      div.className = `message ${msgObj.sender}`;
+
+      if (Array.isArray(msgObj.attachments) && msgObj.attachments.length > 0) {
+        const badgeRow = document.createElement("div");
+        badgeRow.className = "msg-attachments";
+        msgObj.attachments.forEach((attName) => {
+          const badge = document.createElement("span");
+          badge.className = "msg-attachment-badge";
+          badge.textContent = `📎 ${attName}`;
+          badgeRow.appendChild(badge);
+        });
+        div.appendChild(badgeRow);
+      }
+
+      const textSpan = document.createElement("span");
+      textSpan.textContent = msgObj.text;
+      div.appendChild(textSpan);
+
+      if (msgObj.mediaUrl && msgObj.mediaType === "image") {
+        const card = document.createElement("div");
+        card.className = "media-card";
+        const fname = `aurabot-image-${Date.now()}.png`;
+        card.innerHTML = `
+          <img src="${msgObj.mediaUrl}" alt="Generated AI Image" />
+          <div class="media-footer">
+            <span>${msgObj.mediaNote || "Generated with Gemini Image"}</span>
+            <button type="button" class="media-download-btn">Save to PC</button>
+          </div>
+        `;
+        card.querySelector("button").addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          const ok = await saveDataUrlToPcFolder(fname, msgObj.mediaUrl);
+          if (ok) btn.textContent = "Saved!";
+        });
+        div.appendChild(card);
+      } else if (msgObj.mediaUrl && msgObj.mediaType === "video") {
+        const card = document.createElement("div");
+        card.className = "media-card";
+        const fname = `aurabot-video-${Date.now()}.mp4`;
+        card.innerHTML = `
+          <video src="${msgObj.mediaUrl}" controls autoplay loop muted playsinline></video>
+          <div class="media-footer">
+            <span>${msgObj.mediaNote || "Generated with Gemini Video"}</span>
+            <button type="button" class="media-download-btn">Save to PC</button>
+          </div>
+        `;
+        card.querySelector("button").addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          const ok = await saveDataUrlToPcFolder(fname, msgObj.mediaUrl);
+          if (ok) btn.textContent = "Saved!";
+        });
+        div.appendChild(card);
+      } else if (msgObj.sender === "bot") {
+        const actionsRow = document.createElement("div");
+        actionsRow.className = "bot-actions-row";
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "save-pc-btn";
+        saveBtn.textContent = "💾 Save Note to PC";
+        saveBtn.addEventListener("click", async () => {
+          const fname = `aurabot-note-${Date.now()}.md`;
+          const ok = await saveTextToPcFolder(fname, msgObj.text);
+          if (ok) saveBtn.textContent = "✅ Saved to PC";
+        });
+        actionsRow.appendChild(saveBtn);
+        div.appendChild(actionsRow);
+      }
+
+      messagesEl.appendChild(div);
+      scrollToBottom();
+    }
+
+    function renderFollowUpBar(chips) {
+      followupBar.innerHTML = `<span class="followup-label">Try next:</span>`;
+      chips.forEach((labelText) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "followup-chip";
+        btn.textContent = labelText;
+        btn.disabled = isBusy;
+        btn.addEventListener("click", () => {
+          handleUserSubmission(labelText);
+        });
+        followupBar.appendChild(btn);
+      });
+    }
+
+    function renderCurrentSession() {
+      const session = getCurrentSession();
+      messagesEl.innerHTML = "";
+      if (!session) return;
+
+      session.messages.forEach((m) => {
+        appendMessageNode(m);
+      });
+      renderFollowUpBar(session.followUps);
+    }
+
+    function setControlsDisabled(disabled) {
+      sendBtn.disabled = disabled;
+      attachBtn.disabled = disabled;
+      newChatBtn.disabled = disabled;
+      topicButtons.forEach((b) => (b.disabled = disabled));
+      creationModeButtons.forEach((b) => (b.disabled = disabled));
+      followupBar.querySelectorAll(".followup-chip").forEach((c) => (c.disabled = disabled));
+      sessionListEl.querySelectorAll(".session-item").forEach((s) => (s.disabled = disabled));
+    }
+
+    function goToApiKeyPage() {
+      pillStep1.classList.remove("active");
+      pillStep1.classList.add("done");
+      pillStep2.classList.add("active");
+      usernameForm.classList.add("hidden");
+      apikeyForm.classList.remove("hidden");
+      gateApikeyInput.focus();
+    }
+
+    function goToUsernamePage() {
+      pillStep2.classList.remove("active");
+      pillStep1.classList.remove("done");
+      pillStep1.classList.add("active");
+      apikeyForm.classList.add("hidden");
+      usernameForm.classList.remove("hidden");
+      usernameInput.focus();
+    }
+
+    function openWorkspace() {
+      const displayUser = activeUsername || "User";
+      sessions = loadUserSessions(activeUsername);
+      currentSessionId = null;
+
+      personalizedTitleEl.textContent = `${displayUser}'s AuraBot AI`;
+      sidebarUserEl.textContent = displayUser;
+      modeStatusPillEl.textContent = geminiApiKey ? "Gemini Connected" : "Standalone Text";
+      dashboardSubtitleEl.textContent = `Multimodal AI Studio for ${displayUser} · PC Storage, Docs, Image Creation, and Video Generation.`;
+
+      setupGate.classList.add("hidden");
+      workspaceShell.classList.remove("hidden");
+
+      showHomeEmptyState();
+    }
+
+    usernameForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = usernameInput.value.trim();
+      if (!user) return;
+
+      activeUsername = user;
+      localStorage.setItem(STORAGE_KEYS.username, activeUsername);
+      const currentMem = loadUserMemory(activeUsername);
+      saveUserMemory(activeUsername, { visits: (currentMem.visits || 0) + 1 });
+      goToApiKeyPage();
+    });
+
+    backToUsernameBtn.addEventListener("click", () => {
+      goToUsernamePage();
+    });
+
+    apikeyForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      geminiApiKey = gateApikeyInput.value.trim();
+      if (geminiApiKey) {
+        sessionStorage.setItem(STORAGE_KEYS.apiKey, geminiApiKey);
+      } else {
+        sessionStorage.removeItem(STORAGE_KEYS.apiKey);
+      }
+      openWorkspace();
+    });
+
+    skipKeyBtn.addEventListener("click", () => {
+      geminiApiKey = "";
+      gateApikeyInput.value = "";
+      sessionStorage.removeItem(STORAGE_KEYS.apiKey);
+      openWorkspace();
+    });
+
+    newChatBtn.addEventListener("click", () => {
+      if (isBusy) return;
+      createNewChatSession(true);
+    });
+
+    homeStartBtn.addEventListener("click", () => {
+      if (isBusy) return;
+      createNewChatSession(true);
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEYS.username);
+      sessionStorage.removeItem(STORAGE_KEYS.apiKey);
+      activeUsername = "";
+      geminiApiKey = "";
+      pcDirectoryHandle = null;
+      connectFolderBtn.textContent = "📁 Connect PC Folder";
+      pcFileListEl.innerHTML = "";
+      pcFileListEl.classList.add("hidden");
+      sessions = [];
+      stagedAttachments = [];
+      renderAttachmentTray();
+      currentSessionId = null;
+      usernameInput.value = "";
+      gateApikeyInput.value = "";
+      workspaceShell.classList.add("hidden");
+      setupGate.classList.remove("hidden");
+      goToUsernamePage();
+    });
+
+    function generateStandaloneTextResponse(session, rawText, attachments) {
+      const clean = rawText.trim();
+
+      if (attachments && attachments.length > 0) {
+        const textDocs = attachments.filter((a) => a.isText);
+        if (textDocs.length > 0) {
+          const previews = textDocs
+            .map((doc) => {
+              const lines = doc.textContent.split(/\r?\n/).filter(Boolean);
+              const snippet = doc.textContent.slice(0, 420).trim();
+              return `• ${doc.name} (${lines.length} non-empty lines, ${doc.sizeLabel}):\n"${snippet}${doc.textContent.length > 420 ? "…" : ""}"`;
+            })
+            .join("\n\n");
+          return `I read your PC file(s) in Standalone Mode:\n\n${previews}\n\nConnect your Gemini API key on Step 2 for deep Q&A, PDF reading, and full document synthesis!`;
+        }
+        return `You attached ${attachments.map((a) => a.name).join(", ")}. Binary files like PDFs and images require a live Gemini API key on Step 2 to inspect their contents.`;
+      }
+
+      for (const item of KNOWLEDGE_TOPICS) {
+        if (item.match.test(clean)) {
+          session.lastTopic = item.title;
+          saveUserMemory(activeUsername, { lastTopic: item.title });
+          return `${item.answer}\n\n${item.followUp}`;
+        }
+      }
+
+      const subjectPhrase = clean
+        .replace(/^(what is|what are|why is|why do|how does|how do|explain|tell me about|can you explain|could you explain)\s+/i, "")
+        .replace(/\?+$/, "")
+        .trim();
+
+      const templates = [
+        `Here is a structured way to approach "${subjectPhrase || clean}":\n\n• Core Concept: Identify the primary mechanism or definition first.\n• Practical Application: Connect the concept to a concrete example or code snippet.\n• Key Takeaway: Summarize how the inputs lead to the final result.\n\nAdd your Gemini API key on Step 2 for live multi-turn answers, or connect a PC folder in the sidebar!`,
+        `Breaking down "${subjectPhrase || clean}":\n\n1. Overview: Define the main components involved.\n2. How It Works: Trace each step from start to finish.\n3. Next Step: Test the idea with a specific example.\n\nWould you like to narrow this down to a specific subtopic?`
+      ];
+      return templates[(session.messages.length + clean.length) % templates.length];
+    }
+
+    function startThinkingCard(statusTitle) {
+      const card = document.createElement("div");
+      card.className = "research-card";
+      card.innerHTML = `
+        <div class="research-header">
+          <span>${statusTitle}</span>
+          <div class="research-spinner"></div>
+        </div>
+        <div class="research-progress-track">
+          <div class="research-progress-fill" id="active-progress" style="width: 35%;"></div>
+        </div>
+        <div class="research-steps">
+          <div class="research-step active"><span class="step-dot"></span><span>Processing prompt & PC files</span></div>
+          <div class="research-step"><span class="step-dot"></span><span>Synthesizing high-quality output</span></div>
+          <div class="research-step"><span class="step-dot"></span><span>Finalizing response</span></div>
+        </div>
+      `;
+      messagesEl.appendChild(card);
+      scrollToBottom();
+
+      const progressEl = card.querySelector("#active-progress");
+      const stepEls = card.querySelectorAll(".research-step");
+
+      const t1 = setTimeout(() => {
+        if (!progressEl) return;
+        progressEl.style.width = "75%";
+        stepEls[0].classList.remove("active");
+        stepEls[0].classList.add("done");
+        stepEls[1].classList.add("active");
+      }, 420);
+
+      return {
+        finish: () => {
+          clearTimeout(t1);
+          progressEl.style.width = "100%";
+          stepEls[1].classList.remove("active");
+          stepEls[1].classList.add("done");
+          stepEls[2].classList.add("active");
+          setTimeout(() => card.remove(), 160);
+        }
+      };
+    }
+
+    async function callGeminiEndpoint(modelId, bodyPayload) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyPayload)
+        });
+        if (res.ok) {
+          return await res.json();
+        }
+        if (res.status === 503 || res.status === 429) {
+          const waitMs = Math.pow(2, attempt) * 700 + Math.floor(Math.random() * 300);
+          await new Promise((r) => setTimeout(r, waitMs));
+        } else {
+          throw new Error(`HTTP ${res.status}`);
+        }
+      }
+      throw new Error("Server busy");
+    }
+
+    function buildGeminiParts(userText, attachments) {
+      const parts = [];
+      let combinedText = userText || "";
+
+      for (const att of attachments) {
+        if (att.isText) {
+          combinedText += `\n\n--- Attached PC File: ${att.name} ---\n${att.textContent}\n--- End of ${att.name} ---`;
+        } else if (att.base64Data) {
+          parts.push({
+            inlineData: {
+              mimeType: att.mimeType,
+              data: att.base64Data
+            }
+          });
+        }
+      }
+
+      parts.unshift({ text: combinedText.trim() || "Please analyze the attached file(s)." });
+      return parts;
+    }
+
+    async function generateImageWithGemini(promptText, attachments) {
+      if (!geminiApiKey) {
+        return {
+          text: "Image creation requires a Gemini API key. Click Sign Out in the bottom-left sidebar and enter your Gemini API key on Step 2 to generate high-resolution images.",
+          sender: "bot"
+        };
+      }
+
+      const requestParts = buildGeminiParts(promptText, attachments);
+
+      for (const modelId of IMAGE_MODEL_CHAIN) {
+        try {
+          const data = await callGeminiEndpoint(modelId, {
+            contents: [{ role: "user", parts: requestParts }],
+            generationConfig: {
+              responseModalities: ["IMAGE", "TEXT"]
+            }
+          });
+
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const imagePart = parts.find((p) => p.inlineData && p.inlineData.data);
+          const textPart = parts.map((p) => p.text || "").join("").trim();
+
+          if (imagePart) {
+            const mime = imagePart.inlineData.mimeType || "image/png";
+            const dataUrl = `data:${mime};base64,${imagePart.inlineData.data}`;
+            modeStatusPillEl.textContent = `Image: ${modelId}`;
+            return {
+              text: textPart || `Generated high-quality image for: "${promptText}"`,
+              sender: "bot",
+              mediaType: "image",
+              mediaUrl: dataUrl,
+              mediaNote: `Model: ${modelId}`
+            };
+          }
+        } catch (_) {
+          // Try next image model in chain
+        }
+      }
+
+      return {
+        text: "Could not generate an image with the current API key tier or prompt. Verify that your Gemini API key has image generation enabled and try again.",
+        sender: "bot"
+      };
+    }
+
+    async function generateVideoWithGemini(promptText) {
+      if (!geminiApiKey) {
+        return {
+          text: "Video creation requires a Gemini API key. Click Sign Out in the bottom-left sidebar and enter your Gemini API key on Step 2 to generate videos.",
+          sender: "bot"
+        };
+      }
+
+      for (const modelId of VIDEO_MODEL_CHAIN) {
+        try {
+          const data = await callGeminiEndpoint(modelId, {
+            contents: [{ role: "user", parts: [{ text: `Create a high-quality cinematic video clip: ${promptText}` }] }],
+            generationConfig: {
+              responseModalities: ["VIDEO", "TEXT"]
+            }
+          });
+
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const videoPart = parts.find(
+            (p) => (p.inlineData && (p.inlineData.mimeType || "").startsWith("video/")) || (p.fileData && (p.fileData.mimeType || "").startsWith("video/"))
+          );
+          const textPart = parts.map((p) => p.text || "").join("").trim();
+
+          if (videoPart?.inlineData?.data) {
+            const mime = videoPart.inlineData.mimeType || "video/mp4";
+            const dataUrl = `data:${mime};base64,${videoPart.inlineData.data}`;
+            modeStatusPillEl.textContent = `Video: ${modelId}`;
+            return {
+              text: textPart || `Generated video clip for: "${promptText}"`,
+              sender: "bot",
+              mediaType: "video",
+              mediaUrl: dataUrl,
+              mediaNote: `Model: ${modelId}`
+            };
+          }
+
+          if (videoPart?.fileData?.fileUri) {
+            const uriWithKey = `${videoPart.fileData.fileUri}${videoPart.fileData.fileUri.includes("?") ? "&" : "?"}key=${encodeURIComponent(geminiApiKey)}`;
+            modeStatusPillEl.textContent = `Video: ${modelId}`;
+            return {
+              text: textPart || `Generated video clip for: "${promptText}"`,
+              sender: "bot",
+              mediaType: "video",
+              mediaUrl: uriWithKey,
+              mediaNote: `Model: ${modelId}`
+            };
+          }
+        } catch (_) {
+          // Try next video model if available
+        }
+      }
+
+      return {
+        text: "Video generation via gemini-omni-1.2-flash requires a Gemini API key with video generation access enabled. Check your Google AI Studio quota/tier and try again.",
+        sender: "bot"
+      };
+    }
+
+    async function fetchTextReply(session, userText, attachments) {
+      if (!geminiApiKey) {
+        modeStatusPillEl.textContent = "Standalone Text";
+        return {
+          text: generateStandaloneTextResponse(session, userText, attachments),
+          sender: "bot"
+        };
+      }
+
+      const currentTurnParts = buildGeminiParts(userText, attachments);
+      const contentsToSend = [
+        ...session.apiHistory,
+        { role: "user", parts: currentTurnParts }
+      ];
+
+      for (const modelId of TEXT_MODEL_CHAIN) {
+        try {
+          const data = await callGeminiEndpoint(modelId, {
+            system_instruction: {
+              parts: [{ text: SYSTEM_INSTRUCTION }]
+            },
+            contents: contentsToSend
+          });
+
+          const replyText = data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("")
+            .trim();
+
+          if (replyText) {
+            modeStatusPillEl.textContent = `Live: ${modelId}`;
+            const historyNote = attachments.length > 0
+              ? `${userText}\n[Attached files: ${attachments.map((a) => a.name).join(", ")}]`
+              : userText;
+            session.apiHistory.push({ role: "user", parts: [{ text: historyNote }] });
+            session.apiHistory.push({ role: "model", parts: [{ text: replyText }] });
+            return { text: replyText, sender: "bot" };
+          }
+        } catch (_) {
+          // Try next model in TEXT_MODEL_CHAIN
+        }
+      }
+
+      modeStatusPillEl.textContent = "Standalone Fallback";
+      return {
+        text: generateStandaloneTextResponse(session, userText, attachments),
+        sender: "bot"
+      };
+    }
+
+    function detectIntentAndPrompt(rawText) {
+      const trimmed = rawText.trim();
+      if (/^\/image\s+/i.test(trimmed)) {
+        return { intent: "image", prompt: trimmed.replace(/^\/image\s+/i, "").trim() };
+      }
+      if (/^\/video\s+/i.test(trimmed)) {
+        return { intent: "video", prompt: trimmed.replace(/^\/video\s+/i, "").trim() };
+      }
+      if (/^(generate|create|draw|render)\s+(an?\s+)?(image|picture|photo|illustration|art)\s+(of\s+)?/i.test(trimmed)) {
+        return {
+          intent: "image",
+          prompt: trimmed.replace(/^(generate|create|draw|render)\s+(an?\s+)?(image|picture|photo|illustration|art)\s+(of\s+)?/i, "").trim()
+        };
+      }
+      if (/^(generate|create|make|render)\s+(a\s+)?(video|clip|animation)\s+(of\s+)?/i.test(trimmed)) {
+        return {
+          intent: "video",
+          prompt: trimmed.replace(/^(generate|create|make|render)\s+(a\s+)?(video|clip|animation)\s+(of\s+)?/i, "").trim()
+        };
+      }
+      return { intent: creationMode, prompt: trimmed };
+    }
+
+    function generateFollowUps(intent, latestReply, hadAttachments) {
+      if (hadAttachments) {
+        return [
+          "Summarize the key takeaways into bullet points",
+          "Extract any action items or important numbers",
+          "Ask a specific question about the attached file"
+        ];
+      }
+      if (intent === "image") {
+        return [
+          "Create another variation with dramatic lighting",
+          "Generate a video based on a similar scene",
+          "Ask a question in Chat & Docs mode"
+        ];
+      }
+      if (intent === "video") {
+        return [
+          "Generate a slow-motion aerial landscape video",
+          "Create a high-res image of this scene",
+          "Switch back to Chat & Docs"
+        ];
+      }
+      if (/photosynthesis|chlorophyll|glucose/i.test(latestReply)) {
+        return [
+          "Compare photosynthesis and cellular respiration",
+          "Generate an image of a plant chloroplast diagram",
+          "Explain another science concept"
+        ];
+      }
+      return [
+        "Give a concrete code or real-world example",
+        "Generate an image illustrating this concept",
+        "Ask a follow-up question"
+      ];
+    }
+
+    function recordMessage(session, msgObj) {
+      session.messages.push(msgObj);
+      if (msgObj.sender === "user" && session.title === "New Conversation") {
+        const titleSource = msgObj.text || (msgObj.attachments && msgObj.attachments[0]) || "New Conversation";
+        session.title = titleSource.length > 28 ? `${titleSource.slice(0, 28)}…` : titleSource;
+      }
+      saveUserSessions(activeUsername, sessions);
+      renderSessionList();
+      if (session.id === currentSessionId) {
+        appendMessageNode(msgObj);
+      }
+    }
+
+    async function handleUserSubmission(rawText, forcedMode = null) {
+      const session = getCurrentSession();
+      if (!session || isBusy) return;
+
+      const attachmentsToSend = [...stagedAttachments];
+      if (!rawText.trim() && attachmentsToSend.length === 0) return;
+
+      const displayPrompt = rawText.trim() || `Analyze attached file${attachmentsToSend.length > 1 ? "s" : ""}`;
+
+      if (forcedMode) {
+        setCreationMode(forcedMode);
+      }
+
+      const { intent, prompt } = detectIntentAndPrompt(displayPrompt);
+
+      isBusy = true;
+      setControlsDisabled(true);
+
+      stagedAttachments = [];
+      renderAttachmentTray();
+
+      recordMessage(session, {
+        text: displayPrompt,
+        sender: "user",
+        attachments: attachmentsToSend.map((a) => `${a.name} (${a.sizeLabel})`)
+      });
+
+      const statusLabel =
+        intent === "image"
+          ? "Generating High-Quality Image with Gemini…"
+          : intent === "video"
+          ? "Generating Video with Gemini…"
+          : attachmentsToSend.length > 0
+          ? `Analyzing ${attachmentsToSend.length} PC File(s)…`
+          : `Thinking — ${activeUsername || "User"}'s AuraBot AI`;
+
+      const thinking = startThinkingCard(statusLabel);
+
+      try {
+        let botMsg;
+        if (intent === "image") {
+          botMsg = await generateImageWithGemini(prompt, attachmentsToSend);
+        } else if (intent === "video") {
+          botMsg = await generateVideoWithGemini(prompt);
+        } else {
+          botMsg = await fetchTextReply(session, prompt, attachmentsToSend);
+        }
+
+        thinking.finish();
+        setTimeout(() => {
+          const nextChips = generateFollowUps(intent, botMsg.text, attachmentsToSend.length > 0);
+          session.followUps = nextChips;
+          recordMessage(session, botMsg);
+          isBusy = false;
+          setControlsDisabled(false);
+          renderFollowUpBar(nextChips);
+          userInput.focus();
+        }, 160);
+      } catch (err) {
+        thinking.finish();
+        setTimeout(() => {
+          recordMessage(session, {
+            text: "Something interrupted the request. Please verify your Gemini API key and try again.",
+            sender: "bot"
+          });
+          isBusy = false;
+          setControlsDisabled(false);
+          userInput.focus();
+        }, 160);
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = userInput.value.trim();
+      if (!text && stagedAttachments.length === 0) return;
+
+      userInput.value = "";
+      handleUserSubmission(text);
+    });
+
+    topicButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const msg = btn.getAttribute("data-msg");
+        const mode = btn.getAttribute("data-mode") || "chat";
+        handleUserSubmission(msg, mode);
+      });
+    });
+
+    if (activeUsername) {
+      usernameInput.value = activeUsername;
+      goToUsernamePage();
+    }
+  </script>
+</body>
+</html>
